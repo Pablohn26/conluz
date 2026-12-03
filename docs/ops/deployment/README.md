@@ -112,6 +112,16 @@ EOF
 is 60 characters, which is comfortably above it. Rotating it logs every user out (tokens are signed
 with it); nothing else breaks.
 
+> **Single-quote any value that may contain `$`.** Docker Compose interpolates `${VAR}` in `.env`
+> files, so a password like `pa$sword` reaches the container as `pasword` — two characters shorter,
+> and the only symptom is an authentication failure much later, at the first email. Quote it
+> (`CONLUZ_MAIL_PASSWORD='pa$sword'`): inside single quotes Compose takes the value literally. The
+> lengths below are the quickest check that a secret arrived whole:
+>
+> ```bash
+> docker exec conluz sh -c 'printf %s "$CONLUZ_MAIL_PASSWORD" | wc -c'
+> ```
+
 Two credentials, two roles, in both databases: the application never uses the administrative user.
 
 | Purpose | User | Where its password lives |
@@ -672,6 +682,32 @@ PY
 
 On the receiving side, the server log says `status=sent`; the mailbox shows the message.
 
+### 10.3 Both paths were tested end to end
+
+Two real mail servers, one per protocol style, with the same application build:
+
+| Server | Port and protocol | Result |
+|---|---|---|
+| Mailu | 465, implicit TLS (`CONLUZ_MAIL_SSL=true`, `CONLUZ_MAIL_STARTTLS=false`) | invitation delivered to the member's inbox |
+| Stalwart | 587, STARTTLS (`CONLUZ_MAIL_SSL=false`, `CONLUZ_MAIL_STARTTLS=true`) | invitation delivered to the member's inbox |
+
+Inviting a community admin sends two messages, an `INVITATION` and a `COMMUNITY_ADMIN_CHANGE` notice
+to the existing admins, so a mailbox that receives both is a complete check.
+
+Three traps that cost time, in order of how much they look like something else:
+
+1. **`MailAuthenticationException` with credentials that work by hand.** Docker Compose interpolated a
+   `$` in the password from `.env`; the container had a 22-character secret where Bitwarden had 24.
+   Compare the length (§3), and single-quote the value.
+2. **`SSLHandshakeException: certificate is not valid for '<domain>'`.** The certificate is issued for
+   `mail.example.com` and the connection was made to `example.com`. `mail.smtp.ssl.checkserveridentity`
+   is on, so the name must match: use the name on the certificate, not the apex domain.
+3. **A `587` published in a compose file that nothing listens on.** Mailu publishes 587 in its compose
+   file while its front has no submission service, so the port accepts the connection and the server
+   never greets: a connection refused or a timeout that looks like a firewall. Check from the
+   application's host with `openssl s_client -starttls smtp -connect host:587`, and if there is no
+   greeting, the port is not the problem — the server does not offer it.
+
 Finally, the end-to-end test that matters: invite a community admin (§9.1, step 2) and check the
 invitation arrives, with the link `<web client>/accept-invitation#<token>`.
 
@@ -742,6 +778,8 @@ Pin exact tags, keep the last two images pulled, and take a dump before every up
 | Login page loads, the button does nothing | CORS: the origin is not allowed | preflight in §6.1 |
 | A domain answers another site | `default_server`/catch-all block | check the `server_name`/site block of the proxy |
 | `503` on inviting | email disabled or misconfigured | `docker logs conluz \| grep -i email`; §10 |
+| `Email … not sent: MailAuthenticationException` | the password arrived mangled: compose interpolated a `$` | compare its length inside the container; single-quote it (§3) |
+| `… certificate is not valid for '<domain>'` | the SMTP host name does not match the certificate | use the name on the certificate (§10.3) |
 | Every user throttled at once | `CONLUZ_TRUSTED_PROXIES` does not match the peer | failed-login line in the log; §6.2 |
 | Invitation email never arrives | `CONLUZ_PUBLIC_WEB_URL` unset, or SMTP refused | app log says why, one line per failure; no retries |
 | `502` from the proxy | the container is not listening or is restarting | `docker compose ps`, `docker logs` |
