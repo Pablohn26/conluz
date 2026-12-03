@@ -81,7 +81,7 @@ class ResendInvitationServiceTest {
                 updateMembershipInvitationRepository, emailSender,
                 new InvitationEmailFactory(mock(MessageSource.class)), InvitationLink.of(publicUrl),
                 new EmailProperties(emailEnabled, "smtp.test", "587", null, null, "no-reply@conluz.test", null,
-                        true),
+                        true, false),
                 clock);
         return new ResendInvitationServiceImpl(new InvitationResending(sending, getOneTimeTokenService, clock),
                 sending, notifier);

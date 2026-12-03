@@ -34,6 +34,12 @@ public class EmailProperties {
      */
     private final boolean starttls;
 
+    /**
+     * Whether the connection is wrapped in TLS from the first byte (implicit TLS, usually port 465). When on,
+     * STARTTLS is not used: the server speaks TLS before the greeting, so there is nothing to upgrade.
+     */
+    private final boolean ssl;
+
     public EmailProperties(@DefaultValue("false") boolean enabled,
                            String host,
                            @DefaultValue("587") String port,
@@ -41,7 +47,8 @@ public class EmailProperties {
                            String password,
                            String fromAddress,
                            String fromName,
-                           @DefaultValue("true") boolean starttls) {
+                           @DefaultValue("true") boolean starttls,
+                           @DefaultValue("false") boolean ssl) {
         this.enabled = enabled;
         this.host = host;
         this.port = port;
@@ -50,6 +57,7 @@ public class EmailProperties {
         this.fromAddress = fromAddress;
         this.fromName = fromName;
         this.starttls = starttls;
+        this.ssl = ssl;
     }
 
     public boolean isEnabled() {
@@ -84,11 +92,15 @@ public class EmailProperties {
         return starttls;
     }
 
+    public boolean isSsl() {
+        return ssl;
+    }
+
     /**
      * Names the settings only: their values include a credential and addresses.
      */
     @Override
     public String toString() {
-        return "EmailProperties{enabled=" + enabled + ", starttls=" + starttls + '}';
+        return "EmailProperties{enabled=" + enabled + ", starttls=" + starttls + ", ssl=" + ssl + '}';
     }
 }

@@ -38,12 +38,12 @@ final class EmailTestData {
 
     static EmailProperties enabledProperties(String host, int port) {
         return new EmailProperties(true, host, String.valueOf(port), USERNAME, PASSWORD, FROM_ADDRESS, FROM_NAME,
-                false);
+                false, false);
     }
 
     static EmailProperties disabledProperties(String host, int port) {
         return new EmailProperties(false, host, String.valueOf(port), USERNAME, PASSWORD, FROM_ADDRESS, FROM_NAME,
-                false);
+                false, false);
     }
 
     /**
