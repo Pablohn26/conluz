@@ -72,7 +72,7 @@ class SendInvitationServiceTest {
                 updateMembershipInvitationRepository, emailSender,
                 new InvitationEmailFactory(mock(MessageSource.class)), InvitationLink.of(publicUrl),
                 new EmailProperties(emailEnabled, "smtp.test", "587", null, null, "no-reply@conluz.test", null,
-                        true),
+                        true, false),
                 Clock.systemUTC()), notifier);
     }
 

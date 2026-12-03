@@ -106,7 +106,7 @@ class EmailConfigurationTest {
     @Test
     void boundsEveryWaitAndHardensTheConnection() {
         JavaMailSenderImpl mailSender = EmailConfiguration.mailSender(new EmailProperties(true, "smtp.example.org",
-                "587", USERNAME, PASSWORD, FROM_ADDRESS, FROM_NAME, true));
+                "587", USERNAME, PASSWORD, FROM_ADDRESS, FROM_NAME, true, false));
 
         Properties properties = mailSender.getJavaMailProperties();
         assertThat(properties.getProperty("mail.smtp.connectiontimeout")).isEqualTo("5000");
@@ -124,9 +124,30 @@ class EmailConfigurationTest {
     }
 
     @Test
+    void implicitTlsReplacesStartTls() {
+        JavaMailSenderImpl mailSender = EmailConfiguration.mailSender(new EmailProperties(true, "smtp.example.org",
+                "465", USERNAME, PASSWORD, FROM_ADDRESS, FROM_NAME, true, true));
+
+        Properties properties = mailSender.getJavaMailProperties();
+        assertThat(properties.getProperty("mail.smtp.ssl.enable")).isEqualTo("true");
+        assertThat(properties.getProperty("mail.smtp.starttls.enable")).isEqualTo("false");
+        assertThat(properties.getProperty("mail.smtp.starttls.required")).isEqualTo("false");
+        assertThat(properties.getProperty("mail.smtp.ssl.checkserveridentity")).isEqualTo("true");
+        assertThat(mailSender.getPort()).isEqualTo(465);
+    }
+
+    @Test
+    void aPlainConnectionDoesNotWrapInTls() {
+        JavaMailSenderImpl mailSender = EmailConfiguration.mailSender(new EmailProperties(true, "smtp.example.org",
+                "25", USERNAME, PASSWORD, FROM_ADDRESS, FROM_NAME, false, false));
+
+        assertThat(mailSender.getJavaMailProperties().getProperty("mail.smtp.ssl.enable")).isEqualTo("false");
+    }
+
+    @Test
     void doesNotAuthenticateWithoutAUsername() {
         JavaMailSenderImpl mailSender = EmailConfiguration.mailSender(new EmailProperties(true, "smtp.example.org",
-                "25", null, null, FROM_ADDRESS, null, false));
+                "25", null, null, FROM_ADDRESS, null, false, false));
 
         Properties properties = mailSender.getJavaMailProperties();
         assertThat(properties.getProperty("mail.smtp.auth")).isEqualTo("false");
@@ -137,7 +158,7 @@ class EmailConfigurationTest {
     @Test
     void neverPrintsThePasswordOfItsSettings() {
         EmailProperties properties = new EmailProperties(true, "smtp.example.org", "587", USERNAME, PASSWORD,
-                FROM_ADDRESS, FROM_NAME, true);
+                FROM_ADDRESS, FROM_NAME, true, false);
 
         assertThat(properties.toString()).doesNotContain(PASSWORD).doesNotContain(USERNAME);
     }

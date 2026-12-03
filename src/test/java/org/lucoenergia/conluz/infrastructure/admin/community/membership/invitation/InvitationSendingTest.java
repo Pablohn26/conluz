@@ -78,7 +78,7 @@ class InvitationSendingTest {
                 createOneTimeTokenService, getOneTimeTokenService, updateMembershipInvitationRepository, emailSender,
                 new InvitationEmailFactory(messages()), InvitationLink.of(publicUrl),
                 new EmailProperties(emailEnabled, "smtp.test", "587", null, null, "no-reply@conluz.test", null,
-                        true),
+                        true, false),
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 

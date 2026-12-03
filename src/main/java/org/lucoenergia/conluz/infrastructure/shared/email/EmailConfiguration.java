@@ -85,10 +85,14 @@ public class EmailConfiguration {
         javaMail.setProperty("mail.smtp.connectiontimeout", String.valueOf(TIMEOUT_MILLIS));
         javaMail.setProperty("mail.smtp.timeout", String.valueOf(TIMEOUT_MILLIS));
         javaMail.setProperty("mail.smtp.writetimeout", String.valueOf(TIMEOUT_MILLIS));
-        // Required, not only enabled: a server that does not offer STARTTLS is refused rather than sent the
-        // credentials in clear.
-        javaMail.setProperty("mail.smtp.starttls.enable", String.valueOf(properties.isStarttls()));
-        javaMail.setProperty("mail.smtp.starttls.required", String.valueOf(properties.isStarttls()));
+        // Two mutually exclusive ways of protecting the connection. Implicit TLS (usually 465) wraps the socket
+        // before the greeting, so STARTTLS has nothing to upgrade and is switched off; otherwise STARTTLS is
+        // required, not only enabled: a server that does not offer it is refused rather than sent the credentials
+        // in clear.
+        boolean starttls = properties.isStarttls() && !properties.isSsl();
+        javaMail.setProperty("mail.smtp.ssl.enable", String.valueOf(properties.isSsl()));
+        javaMail.setProperty("mail.smtp.starttls.enable", String.valueOf(starttls));
+        javaMail.setProperty("mail.smtp.starttls.required", String.valueOf(starttls));
         // Its default differs between JavaMail versions. Without it, anyone presenting any valid certificate
         // during STARTTLS would receive the credentials.
         javaMail.setProperty("mail.smtp.ssl.checkserveridentity", "true");
