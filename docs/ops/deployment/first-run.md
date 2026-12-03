@@ -179,9 +179,9 @@ its own; the order matters because a plant references a supply and a supply refe
 |---|---|---|
 | Datadis credentials | `PUT /api/v1/communities/{id}/config/datadis` | `{"username","password","baseUrl"}`; the password is **write-only** |
 | Enable Datadis | `POST /api/v1/communities/{id}/config/datadis/enable` | without it, the sync answers that the integration is disabled |
-| Supply point | `POST /api/v1/communities/{id}/supplies` | `personalId` of an **existing user** plus `address` and `code` |
-| Plant | `POST /api/v1/communities/{id}/plants` | `providerCode`, `supplyCode`, `inverterProvider`, `peakPowerKWp`, `nominalPowerKW`, `address` |
-| Huawei credentials | `PUT /api/v1/plants/{plantId}/config/huawei` | per plant, also write-only |
+| Supply point | `POST /api/v1/supplies` | `communityId` **in the body** (there is no POST under the community), the `personalId` of an **existing user**, `address` and `code` |
+| Plant | `POST /api/v1/plants` | `supplyCode` — the supply it hangs from, and that is what places it in a community; plus `providerCode`, `inverterProvider`, `peakPowerKWp`, `nominalPowerKW`, `address` |
+| Huawei credentials | `PUT /api/v1/plants/{plantId}/production/huawei/config` | per plant, also write-only; enabling is a separate `POST …/config/enable` |
 | Consumption sync | `POST /api/v1/communities/{id}/consumption/datadis/sync` | needs Datadis enabled and supplies with a Datadis code |
 | Prices | `POST /api/v1/prices/sync` | platform admin; the scheduled job does it daily anyway |
 
@@ -207,7 +207,7 @@ where the behaviour is by design, what would make it visible so nobody loses an 
 | 5 | `400 USER_PERSONAL_ID_INVALID` on a test DNI | the check letter is validated for real | compute a valid one (see §2) | nothing: it is correct behaviour, worth saying in the docs |
 | 6 | A `DEFAULT` community nobody asked for | created at bootstrap | disable it | create it only if it is going to be used |
 | 7 | Losing the platform admin's password is fatal with email off | `/init` runs once, recovery is by email | keep the credential safe; enable email | a documented recovery path for the first account |
-| 8 | `GET /api/v1/init` answers `400` instead of `405` | the endpoint only accepts `POST` | ignore it | return `405` — cosmetic |
+| 8 | `GET /api/v1/init` or `POST …/communities/{id}/supplies` answers `400` | unsupported methods are reported as `400 … El método HTTP 'POST' no está soportado`, not `405`; and there is no POST under the community: supplies and plants are created at `/api/v1/supplies` and `/api/v1/plants` | use the top-level paths, with `communityId` in the supply body | answer `405`, which is what a client can act on |
 
 ## 8. Is the instance ready?
 
