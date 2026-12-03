@@ -803,7 +803,7 @@ files next to this guide, the rest are decisions for the maintainer.
 | 7 | Email is documented as STARTTLS only, and nothing says what breaks when it is off | §10, including implicit TLS and the `503` |
 | 8 | Upgrades need the `Upgrade actions` of the private `conluz-infra` repository, invisible to anyone else | §12 states the rule; the specific actions are still private |
 | 9 | The README claims the Apache 2 licence; `LICENSE` is AGPL-3.0 | **open** — see the section below |
-| 10 | InfluxDB 1.8 is used, whose open-source line ended in 2022; no version policy, no healthchecks in the reference compose | healthchecks added here; the dependency is **open** |
+| 10 | The image is pinned to `influxdb:1.8`, whose last release is 1.8.10 (2021); the v1 line itself continued (1.11, 1.12, 1.13 in 2026), so the deployment is on an old release of a live line. No version policy, and no healthchecks in the reference compose | healthchecks added here; the version is **open** |
 | 11 | `conluz-web`'s README does not document `CONLUZ_API_URL` being substituted at runtime, nor `CONLUZ_APP_VERSION`, nor `CONLUZ_SHELLY_ENABLED` | fixed in that repository |
 | 12 | The README links neither `docs/specs/`, nor the ADRs, nor the manuals | **open** — a maintainer decision |
 
@@ -817,8 +817,9 @@ should settle alone.
 1. **Licence.** `README.md` says Apache 2.0; the `LICENSE` file and the repository metadata say
    AGPL-3.0. Which one is intended? It matters for anyone deploying the platform as a service: AGPL
    §13 requires offering the source to the users of the network.
-2. **InfluxDB 1.8.** The 1.8 open-source line is at its end. Is an upgrade (1.8 → 3, or to another
-   time-series store) planned, and should the deployment guide state a support window in the meantime?
+2. **InfluxDB 1.8.** The image is pinned to 1.8, last released in 2021, while the v1 line went on to 1.13
+   in 2026. Is an upgrade within v1 (which keeps the schema and the client) planned, or a move to 3? And
+   should the guide state a support window in the meantime?
 3. **Version policy.** Releases are tagged on every merge (`1.0.304` at the time of writing) and
    `latest` is published too. Should operators be told a minimum supported version, or a cadence?
 4. **`CONLUZ_TRUSTED_PROXIES` for a host proxy.** Should the application accept the loopback address
