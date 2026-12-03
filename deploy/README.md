@@ -17,7 +17,7 @@ bring up a single instance from scratch and adapt it to your own environment.
 
 Provide these via a local `.env` (see `.env.example` for the full annotated list):
 
-- **App:** `CONLUZ_JWT_SECRET_KEY`, `CONLUZ_IMAGE`, `CONLUZ_TRUSTED_PROXIES`
+- **App:** `CONLUZ_JWT_SECRET_KEY`, `CONLUZ_IMAGE`, `CONLUZ_TRUSTED_PROXIES`, `CONLUZ_ALLOWED_ORIGINS`
 - **PostgreSQL:** `POSTGRES_USER`, `POSTGRES_PASSWORD`, `PATH_TO_POSTGRES_DATA`, `SPRING_DATASOURCE_URL`
 - **InfluxDB:** `INFLUXDB_ADMIN_USER`, `INFLUXDB_ADMIN_PASSWORD`, `INFLUXDB_CONLUZ_USER`,
   `INFLUXDB_CONLUZ_USER_PASSWORD`, `PATH_TO_INFLUXDB_DATA`, `SPRING_INFLUXDB_URL`,
@@ -25,6 +25,13 @@ Provide these via a local `.env` (see `.env.example` for the full annotated list
 - **Email (SMTP):** `CONLUZ_MAIL_ENABLED`, `CONLUZ_MAIL_HOST`, `CONLUZ_MAIL_PORT`, `CONLUZ_MAIL_USERNAME`,
   `CONLUZ_MAIL_PASSWORD`, `CONLUZ_MAIL_FROM_ADDRESS`, `CONLUZ_MAIL_FROM_NAME`, `CONLUZ_MAIL_STARTTLS`
 - **Public web client:** `CONLUZ_PUBLIC_WEB_URL`
+
+### `CONLUZ_ALLOWED_ORIGINS`
+
+The origins the web client is served from, comma-separated. **A deployment must set it**: the property
+defaults to `http://localhost:3001`, the development server, so a browser on any other origin is
+refused and every call to the API fails with no visible error. An entry may use `*` for a subdomain —
+`https://*.example.org` — and, once one entry carries a wildcard, every entry is treated as a pattern.
 
 ### `CONLUZ_TRUSTED_PROXIES`
 
