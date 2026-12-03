@@ -188,6 +188,11 @@ its own; the order matters because a plant references a supply and a supply refe
 The credentials are never returned: a `GET` says whether one is stored. A write that omits the password
 keeps the stored one, which is how a configuration is edited without retyping it.
 
+`baseUrl` is the root of the Datadis service, `https://datadis.es`; the client appends
+`/nikola-auth/tokens/login` and `/api-private/api/…` to it. The API requires it, and it should always be
+set explicitly: the value the code falls back to when it is absent is `http://localhost:5555`, which is a
+development mock and not a Datadis server.
+
 ## 7. What fails, and what to do about it
 
 Each row was reproduced on a running instance. The last column is what would remove the friction — or,
