@@ -9,14 +9,19 @@ running instance; every failure is quoted with the status code and message it ac
 
 ---
 
-## 1. What must be true before starting
+## 1. What the installation assumes
 
-Three settings decide whether the first run is possible at all. Set them before the first account,
-because two of them cannot be fixed afterwards without email:
+Conluz is not a localhost demo: the installation assumes a **domain** with the web client served from
+it, and an **SMTP server** to send from. This guide takes that as the starting point — `example.com` for
+the platform, `mail.example.com` for the server — and the layers of the deployment are written against
+it.
+
+Under that assumption the first run is a straight sequence. What follows is what has to be in place
+before the first account, because two of these can no longer be fixed afterwards without email:
 
 | Setting | Why it is needed from the start |
 |---|---|
-| `CONLUZ_MAIL_*` (working SMTP) | **The only way to create an administrator of a community is an invitation sent by email.** With email off, `admins/invite` answers `503` and nothing is created |
+| `CONLUZ_MAIL_*` (working SMTP) | **The only way to create an administrator of a community is an invitation sent by email.** This is by design — an administrator of a community is someone the community invites, not an account an operator creates — so an installation without a mail server cannot be operated. `admins/invite` answers `503` until one is configured |
 | `CONLUZ_PUBLIC_WEB_URL` | The invitation link is `<this>/accept-invitation#<token>`. Unset, the email is not sent at all and the request still answers `200` |
 | `CONLUZ_ALLOWED_ORIGINS` | Not needed for the API calls below (curl), but without it the web client cannot log in once the instance is alive |
 
@@ -118,6 +123,18 @@ curl -sS -X POST https://api.example.com/api/v1/invitations/accept \
 The token is valid seven days and one use. `confirmationCode` is only for platform-admin invitations,
 where it is given out of band — never by email.
 
+**If the invited person already has an account** — a second community for someone who is already a member
+somewhere — the invitation does not ask for a password: it cannot, the account already has one. Accepting
+it requires being logged in, and the public endpoint answers `400 … This invitation is for an account
+that already has a password. Log in to accept it.`:
+
+```bash
+curl -sS -X POST https://api.example.com/api/v1/users/current/invitations/accept \
+  -H "Authorization: Bearer $EXISTING_USER_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"token":"<everything after the #>"}'
+# 204
+```
+
 From then on that account is the community's administrator: it sees only its community (the platform
 admin sees every one), and it is the account that does the real work.
 
@@ -173,12 +190,12 @@ keeps the stored one, which is how a configuration is edited without retyping it
 
 ## 7. What fails, and what to do about it
 
-Each row was reproduced on a running instance. The last column is what would remove the friction for
-good; until then, the workaround is the one an operator can use today.
+Each row was reproduced on a running instance. The last column is what would remove the friction — or,
+where the behaviour is by design, what would make it visible so nobody loses an afternoon on it.
 
 | # | Symptom | Cause | Workaround today | What would remove it |
 |---|---|---|---|---|
-| 1 | Invitation answers `503`, nothing created | email disabled or misconfigured | configure SMTP (see the email layer) | a way to create a community admin that does not need email, or a first run that refuses to proceed with email off |
+| 1 | Invitation answers `503`, nothing created | no SMTP server configured; the installation assumes one | configure SMTP (the email layer has the settings of the common providers) | nothing to change — it is by design; naming the assumption where `/init` is documented would save the trip |
 | 2 | Platform admin gets `403` registering a member | it is a platform role, not a community one | invite a community admin and use that account | document it where `/init` is described; the UI already shows "comunidades sin administrador" |
 | 3 | Invitation returns `200` and no email arrives | `CONLUZ_PUBLIC_WEB_URL` unset or invalid | set it and recreate the container | answer `400` instead of `200` when the link cannot be built |
 | 4 | `404 … no pertenece a la comunidad` inviting a member | the membership id was used | use `user.id` from the same response | name the field `userId` in `*Response`, or accept either |
