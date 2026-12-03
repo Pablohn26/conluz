@@ -1,0 +1,136 @@
+# Conluz — reference deployment behind Caddy, with the web client on its own subdomain.
+#
+# This is the full shape used by docs/ops/deployment/README.md: PostgreSQL + InfluxDB + the API +
+# the web client. It is sanitized: placeholders only, and a local `.env` (gitignored) holds the
+# secrets. Copy it next to your `.env` as `docker-compose.yml`.
+#
+# The fixed subnet is required: CONLUZ_TRUSTED_PROXIES is matched against the address the
+# application sees for its direct peer, which is this network's gateway. Choose a subnet Docker is
+# not already using (172.17-172.31 are handed out in order by default).
+
+name: conluz
+
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: conluz-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: conluz_root
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: postgres
+      CONLUZ_DB_PASSWORD: ${CONLUZ_DB_PASSWORD:?missing CONLUZ_DB_PASSWORD in .env}
+    volumes:
+      - ./datos/postgres:/var/lib/postgresql/data
+      - ./conluz-postgres-init.sh:/docker-entrypoint-initdb.d/10-conluz.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    mem_limit: 768m
+    networks: [conluz_net]
+
+  influxdb:
+    image: influxdb:1.8
+    container_name: conluz-influx
+    restart: unless-stopped
+    environment:
+      INFLUXDB_HTTP_AUTH_ENABLED: "true"
+      INFLUXDB_ADMIN_USER: conluz_root
+      INFLUXDB_ADMIN_PASSWORD: ${INFLUXDB_ADMIN_PASSWORD:?missing INFLUXDB_ADMIN_PASSWORD in .env}
+      CONLUZ_INFLUX_USER: conluz
+      CONLUZ_INFLUX_PASSWORD: ${CONLUZ_INFLUX_PASSWORD:?missing CONLUZ_INFLUX_PASSWORD in .env}
+    volumes:
+      - ./datos/influxdb:/var/lib/influxdb
+      - ./conluz-influxdb-init.sh:/docker-entrypoint-initdb.d/10-conluz.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "influx -username \"$${INFLUXDB_ADMIN_USER}\" -password \"$${INFLUXDB_ADMIN_PASSWORD}\" -execute 'SHOW DATABASES' > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    mem_limit: 512m
+    networks: [conluz_net]
+
+  conluz:
+    # Pin an exact release tag: https://github.com/lucoenergia/conluz/releases
+    image: ghcr.io/lucoenergia/conluz:1.0.304
+    container_name: conluz
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+    ports:
+      # HTTP inside (the application serves 8443 without TLS); the proxy terminates TLS.
+      - "127.0.0.1:8845:8443"
+    environment:
+      CONLUZ_JWT_SECRET_KEY: ${CONLUZ_JWT_SECRET_KEY:?missing CONLUZ_JWT_SECRET_KEY in .env}
+      # Origins the browser may call the API from. A * covers a subdomain: https://*.example.com
+      CONLUZ_ALLOWED_ORIGINS: ${CONLUZ_ALLOWED_ORIGINS:?set the web client origin}
+      # Used to build the links in invitation and password reset emails.
+      CONLUZ_PUBLIC_WEB_URL: ${CONLUZ_PUBLIC_WEB_URL:?set the web client URL}
+      # The address the application sees as its direct peer: the gateway of the network below.
+      CONLUZ_TRUSTED_PROXIES: ${CONLUZ_TRUSTED_PROXIES:-172.32.0.1}
+      # Email: off unless enabled (invitations and password recovery need it).
+      CONLUZ_MAIL_ENABLED: ${CONLUZ_MAIL_ENABLED:-false}
+      CONLUZ_MAIL_HOST: ${CONLUZ_MAIL_HOST:-}
+      CONLUZ_MAIL_PORT: ${CONLUZ_MAIL_PORT:-587}
+      CONLUZ_MAIL_STARTTLS: ${CONLUZ_MAIL_STARTTLS:-true}
+      CONLUZ_MAIL_SSL: ${CONLUZ_MAIL_SSL:-false}
+      CONLUZ_MAIL_USERNAME: ${CONLUZ_MAIL_USERNAME:-}
+      CONLUZ_MAIL_PASSWORD: ${CONLUZ_MAIL_PASSWORD:-}
+      CONLUZ_MAIL_FROM_ADDRESS: ${CONLUZ_MAIL_FROM_ADDRESS:-}
+      CONLUZ_MAIL_FROM_NAME: ${CONLUZ_MAIL_FROM_NAME:-Conluz}
+      # Who to contact when nobody can sign in (all optional; set at least name and email, or none).
+      CONLUZ_OPERATOR_CONTACT_NAME: ${CONLUZ_OPERATOR_CONTACT_NAME:-}
+      CONLUZ_OPERATOR_CONTACT_EMAIL: ${CONLUZ_OPERATOR_CONTACT_EMAIL:-}
+      CONLUZ_OPERATOR_CONTACT_PHONE: ${CONLUZ_OPERATOR_CONTACT_PHONE:-}
+      CONLUZ_OPERATOR_CONTACT_SCHEDULE: ${CONLUZ_OPERATOR_CONTACT_SCHEDULE:-}
+      CONLUZ_OPERATOR_CONTACT_NOTES: ${CONLUZ_OPERATOR_CONTACT_NOTES:-}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/conluz_db
+      SPRING_DATASOURCE_USERNAME: conluz
+      SPRING_DATASOURCE_PASSWORD: ${CONLUZ_DB_PASSWORD}
+      SPRING_INFLUXDB_URL: http://influxdb:8086
+      SPRING_INFLUXDB_DATABASE: conluz_db
+      SPRING_INFLUXDB_USERNAME: conluz
+      SPRING_INFLUXDB_PASSWORD: ${CONLUZ_INFLUX_PASSWORD}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -XX:+UseSerialGC
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8443/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+    mem_limit: 1g
+    networks: [conluz_net]
+
+  conluzweb:
+    # Pin an exact release tag: https://github.com/lucoenergia/conluz-web/releases
+    image: ghcr.io/lucoenergia/conluz-web:1.0.139
+    container_name: conluz-web
+    restart: unless-stopped
+    depends_on:
+      - conluz
+    ports:
+      - "127.0.0.1:8846:80"
+    environment:
+      # Built into the bundle at build time as a placeholder and replaced at container start,
+      # so this is a runtime setting.
+      CONLUZ_API_URL: ${CONLUZ_API_URL:?set the public API URL}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    mem_limit: 96m
+    networks: [conluz_net]
+
+networks:
+  conluz_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.32.0.0/24

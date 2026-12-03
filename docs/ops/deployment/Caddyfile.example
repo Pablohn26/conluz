@@ -1,0 +1,39 @@
+# Caddy configuration for Conluz: the web client and the API on two subdomains of one domain.
+#
+# Install Caddy from the official repository, replace /etc/caddy/Caddyfile with this (editing the
+# names), and it obtains and renews both certificates by itself.
+#
+# Validate before reloading, always:
+#   cp /etc/caddy/Caddyfile /tmp/Caddyfile.nuevo
+#   caddy validate --config /tmp/Caddyfile.nuevo --adapter caddyfile
+#   install -m 644 /tmp/Caddyfile.nuevo /etc/caddy/Caddyfile && systemctl reload caddy
+#
+# A stray brace here takes down every site on the server, not only these two.
+
+app.example.com {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		# A member-facing application should not be indexed.
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	# Vite puts a content hash in every file name under /assets/.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	reverse_proxy 127.0.0.1:8846
+}
+
+api.example.com {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	# Caddy adds X-Forwarded-For with the real client address. The application uses it only when
+	# its direct peer matches CONLUZ_TRUSTED_PROXIES, which with Docker is the network gateway.
+	reverse_proxy 127.0.0.1:8845
+}

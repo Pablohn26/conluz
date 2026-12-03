@@ -311,11 +311,13 @@ Here are the steps to deploy the app:
 ```shell
    cd conluz/deploy
    ```
-3. Place an `.env` file in the same directory as your `docker-compose.yml` with the following content:
+3. Place an `.env` file in the same directory as the compose file. Copy `.env.example` and fill in
+   every value: the JWT secret **and** the database settings (`POSTGRES_*`, `SPRING_DATASOURCE_URL`,
+   `INFLUXDB_*`, `SPRING_INFLUXDB_*`), plus `CONLUZ_ALLOWED_ORIGINS` if the web client is served from
+   a different origin than the API.
 ```shell
-CONLUZ_JWT_SECRET_KEY=your-secret-key
-```
-Replace your-secret-key with your actual secret key.
+   cp .env.example .env
+   ```
 4. Navigate back to the project root folder and build the Docker image
 ```shell
    cd ..
@@ -325,19 +327,26 @@ This command builds the Docker image from the Dockerfile and tags it with the na
 Here's what's happening in the command:
 - `-t conluz:1.0` names (or "tags") the image.
 - `-f Dockerfile` tells Docker where to find your Dockerfile.
-- `.` tells Docker to use the current directory as the context for the build (i.e., sets the "build context").
+- `.` tells Docker to use the current directory as the build context (i.e., sets the "build context").
 To confirm if the Docker image has been built successfully, you can list all available Docker images with the command:
 ```shell
 docker images
 ```
 You should see the image (conluz:1.0) in the resulting list.
+
+You can skip this step and use the published image instead, by setting `CONLUZ_IMAGE` in the `.env`
+file to a release tag, for example `ghcr.io/lucoenergia/conluz:1.0.304`.
 5. Start the services with Docker Compose
 ```shell
-   docker compose up -d
+   docker compose -f docker-compose.example.yml up -d
    ```
 This command will start all your services in the background. Docker Compose will start all the services defined in the `docker-compose.yml` file, in the correct order.
 
-At this point, the application should be running at https://localhost:8443.
+At this point, the application should be running at http://localhost:8443. The application serves
+HTTP, not HTTPS: TLS is expected to be terminated by a reverse proxy in front of it, which is also
+what `CONLUZ_TRUSTED_PROXIES` is configured for. For a complete deployment — domain, Caddy, TLS, the
+web client on its own subdomain, first-run sequence and email — follow
+[docs/ops/deployment/README.md](docs/ops/deployment/README.md).
 
 To stop the application, you can `run docker stop conluz`.
 
@@ -364,7 +373,7 @@ docker build -t conluz:2.0 -f Dockerfile .
 This can be done running this command:
 
 ```shell
-docker compose up conluz -d
+docker compose -f docker-compose.example.yml up conluz -d
 ```
 
 ## Contributing

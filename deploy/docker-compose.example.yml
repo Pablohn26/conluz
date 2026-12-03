@@ -65,6 +65,16 @@ services:
       - CONLUZ_MAIL_STARTTLS=${CONLUZ_MAIL_STARTTLS:-true}
       # Public address of the web client, linked from password reset emails (see .env.example)
       - CONLUZ_PUBLIC_WEB_URL=${CONLUZ_PUBLIC_WEB_URL:-}
+      # Origins the browser may call the API from; a deployment must set it (see .env.example)
+      - CONLUZ_ALLOWED_ORIGINS=${CONLUZ_ALLOWED_ORIGINS:-}
+      # Implicit TLS from the first byte, usually port 465 (mutually exclusive with STARTTLS)
+      - CONLUZ_MAIL_SSL=${CONLUZ_MAIL_SSL:-false}
+      # Contact shown to whoever cannot sign in
+      - CONLUZ_OPERATOR_CONTACT_NAME=${CONLUZ_OPERATOR_CONTACT_NAME:-}
+      - CONLUZ_OPERATOR_CONTACT_EMAIL=${CONLUZ_OPERATOR_CONTACT_EMAIL:-}
+      - CONLUZ_OPERATOR_CONTACT_PHONE=${CONLUZ_OPERATOR_CONTACT_PHONE:-}
+      - CONLUZ_OPERATOR_CONTACT_SCHEDULE=${CONLUZ_OPERATOR_CONTACT_SCHEDULE:-}
+      - CONLUZ_OPERATOR_CONTACT_NOTES=${CONLUZ_OPERATOR_CONTACT_NOTES:-}
       - SPRING_DATASOURCE_URL
       - SPRING_INFLUXDB_URL
       - SPRING_INFLUXDB_USERNAME

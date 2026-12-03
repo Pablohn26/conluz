@@ -17,14 +17,33 @@ bring up a single instance from scratch and adapt it to your own environment.
 
 Provide these via a local `.env` (see `.env.example` for the full annotated list):
 
-- **App:** `CONLUZ_JWT_SECRET_KEY`, `CONLUZ_IMAGE`, `CONLUZ_TRUSTED_PROXIES`
+- **App:** `CONLUZ_JWT_SECRET_KEY`, `CONLUZ_IMAGE`, `CONLUZ_TRUSTED_PROXIES`, `CONLUZ_ALLOWED_ORIGINS`,
+  `CONLUZ_OPERATOR_CONTACT_NAME`, `CONLUZ_OPERATOR_CONTACT_EMAIL`, `CONLUZ_OPERATOR_CONTACT_PHONE`,
+  `CONLUZ_OPERATOR_CONTACT_SCHEDULE`, `CONLUZ_OPERATOR_CONTACT_NOTES`
 - **PostgreSQL:** `POSTGRES_USER`, `POSTGRES_PASSWORD`, `PATH_TO_POSTGRES_DATA`, `SPRING_DATASOURCE_URL`
 - **InfluxDB:** `INFLUXDB_ADMIN_USER`, `INFLUXDB_ADMIN_PASSWORD`, `INFLUXDB_CONLUZ_USER`,
   `INFLUXDB_CONLUZ_USER_PASSWORD`, `PATH_TO_INFLUXDB_DATA`, `SPRING_INFLUXDB_URL`,
   `SPRING_INFLUXDB_DATABASE`, `SPRING_INFLUXDB_USERNAME`, `SPRING_INFLUXDB_PASSWORD`
 - **Email (SMTP):** `CONLUZ_MAIL_ENABLED`, `CONLUZ_MAIL_HOST`, `CONLUZ_MAIL_PORT`, `CONLUZ_MAIL_USERNAME`,
-  `CONLUZ_MAIL_PASSWORD`, `CONLUZ_MAIL_FROM_ADDRESS`, `CONLUZ_MAIL_FROM_NAME`, `CONLUZ_MAIL_STARTTLS`
+  `CONLUZ_MAIL_PASSWORD`, `CONLUZ_MAIL_FROM_ADDRESS`, `CONLUZ_MAIL_FROM_NAME`, `CONLUZ_MAIL_STARTTLS`,
+  `CONLUZ_MAIL_SSL`
 - **Public web client:** `CONLUZ_PUBLIC_WEB_URL`
+
+### `CONLUZ_ALLOWED_ORIGINS`
+
+The origins the web client is served from, comma-separated. **A deployment must set it**: the property
+defaults to `http://localhost:3001` (the development server) and a browser on any other origin is
+refused, so the web client renders and every call to the API fails without a visible error. An entry
+may use `*` for a subdomain — `https://*.example.org` — and, once one entry carries a wildcard, every
+entry is treated as a pattern.
+
+### `CONLUZ_MAIL_SSL`
+
+Implicit TLS from the first byte, typically port 465, and mutually exclusive with STARTTLS. Needed for
+servers that offer only SMTPS, such as Mailu. Leave it `false` for a 587 submission server.
+
+For a complete deployment — proxy, TLS, first-run sequence and email — see
+[`docs/ops/deployment/README.md`](../docs/ops/deployment/README.md).
 
 ### `CONLUZ_TRUSTED_PROXIES`
 
